@@ -425,6 +425,13 @@
   .tip-sheet img{width:min(260px,70vw);aspect-ratio:1;object-fit:contain;border-radius:12px;background:#fff;padding:10px;border:1px solid var(--line);margin:2px auto 6px}
   .tip-bank{font-size:14px;font-weight:600;letter-spacing:.01em;text-transform:none !important}
   .tip-note{color:var(--muted);font-size:14px}
+  #fb-form{display:grid;gap:10px}
+  #fb-form h2{margin:0}
+  #fb-form label{font-size:14px;color:var(--muted)}
+  .fb-field{width:100%;min-height:46px;border-radius:10px;border:1px solid var(--line-strong);background:var(--field);color:var(--text);padding:11px 14px;font:inherit;font-size:16px;text-transform:none !important}
+  textarea.fb-field{resize:vertical}
+  textarea.fb-field:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  #fb-form .fb-err{margin:0;font-size:14px;font-weight:600}
   .hud-title{flex:1;text-align:center;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .hud-count{min-width:40px;text-align:right;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 
@@ -495,6 +502,7 @@
       <span class="mark">Làm Thân</span>
       <!-- Tip button hidden for now; remove "hidden" to bring it back. -->
       <button class="link" id="tip-open" hidden>Ủng hộ mình</button>
+      <button class="link" id="fb-open">Góp ý</button>
     </div>
     <div class="hero">
       <div class="eyebrow">Bộ câu hỏi để hiểu nhau hơn</div>
@@ -695,6 +703,28 @@
     <p class="tip-note" id="tip-note" hidden>Mã QR sẽ được cập nhật sớm.</p>
     <p class="tip-bank" id="tip-bank"></p>
     <button class="btn btn-gold" id="tip-close">Đóng</button>
+  </div>
+</div>
+
+<div class="veil" id="fb" role="dialog" aria-modal="true" aria-labelledby="fb-title" hidden>
+  <div class="sheet">
+    <form id="fb-form">
+      <div class="eyebrow">Góp ý</div>
+      <h2 id="fb-title">Bạn thấy game thế nào?</h2>
+      <label for="fb-text">Điều bạn thích, chưa thích, hoặc muốn có thêm</label>
+      <textarea class="fb-field" id="fb-text" rows="5" maxlength="1000" required></textarea>
+      <label for="fb-contact">Email hoặc Instagram, nếu muốn mình trả lời (không bắt buộc)</label>
+      <input class="fb-field" id="fb-contact" type="text" maxlength="120" autocomplete="off" autocapitalize="none">
+      <p class="fb-err" id="fb-err" role="alert" hidden></p>
+      <button class="btn btn-gold" id="fb-send" type="submit">Gửi góp ý</button>
+      <button class="btn btn-ghost" id="fb-cancel" type="button">Đóng</button>
+    </form>
+    <div id="fb-done" hidden>
+      <div class="eyebrow">Đã gửi</div>
+      <h2>Cảm ơn bạn!</h2>
+      <p>Mình đã nhận được góp ý của bạn.</p>
+      <button class="btn btn-gold" id="fb-close">Đóng</button>
+    </div>
   </div>
 </div>
 
@@ -2088,6 +2118,33 @@ $("tip-open").addEventListener("click", () => { $("tip").hidden = false; $("tip-
 $("tip-close").addEventListener("click", () => { $("tip").hidden = true; });
 $("tip-qr").addEventListener("error", () => { $("tip-qr").hidden = true; $("tip-note").hidden = false; });
 $("tip-bank").textContent = BANK_LINE;
+
+/* ---------- góp ý: saved by /api/feedback, read at /feedback.html ---------- */
+function fbError(msg){ $("fb-err").textContent = msg; $("fb-err").hidden = !msg; }
+function fbClose(){ $("fb").hidden = true; $("fb-open").focus(); }   // a half-written note stays for next time
+$("fb-open").addEventListener("click", () => {
+  $("fb-form").hidden = false; $("fb-done").hidden = true; fbError("");
+  $("fb").hidden = false; $("fb-text").focus();
+});
+$("fb-cancel").addEventListener("click", fbClose);
+$("fb-close").addEventListener("click", fbClose);
+$("fb").addEventListener("keydown", e => { if(e.key === "Escape") fbClose(); });
+$("fb-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const text = $("fb-text").value.trim();
+  if(!text) return fbError("Bạn viết vài chữ trước nhé.");
+  fbError(""); $("fb-send").disabled = true; $("fb-send").textContent = "Đang gửi…";
+  try{
+    const r = await fetch("/api/feedback", {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({text, contact: $("fb-contact").value.trim()})});
+    if(r.status === 429) fbError("Bạn gửi hơi nhiều rồi. Thử lại sau một tiếng nhé.");
+    else if(!r.ok) throw new Error(r.status);
+    else {
+      $("fb-form").reset(); $("fb-form").hidden = true; $("fb-done").hidden = false; $("fb-close").focus();
+    }
+  }catch(err){ fbError("Chưa gửi được. Kiểm tra mạng rồi thử lại nhé."); }
+  $("fb-send").disabled = false; $("fb-send").textContent = "Gửi góp ý";
+});
 
 
 /* tap to flip, swipe to move on */

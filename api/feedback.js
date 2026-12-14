@@ -1,0 +1,68 @@
+/* Feedback from the home screen.
+   POST /api/feedback {text, contact?}  -> { ok:true } after saving it
+   GET  /api/feedback                   -> { items:[...] } newest first, owner only
+
+   The owner reads it at /feedback.html#<key>. The key travels in the Authorization header,
+   never in a URL the server logs, and only its SHA-256 is kept here. Lost the key? Make a
+   new random one and replace the hash. */
+
+import { createHash, timingSafeEqual } from "node:crypto";
+
+const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+const KEY_HASH = "5b15d141b3d06fd79e459850f6d04d8a1eb2a57367dcc893340ffc0130fdf738";
+// test.lamthan.com shares the database, so it keeps its own list
+const NS = process.env.VERCEL_ENV === "production" ? "" : "t:";
+const LIST = NS + "feedback";
+const KEEP = 2000;                       // newest entries kept
+const MAX_TEXT = 1000;
+const MAX_CONTACT = 120;
+const LIMIT_PER_HOUR = 10;               // per address; a whole table may share one wifi
+
+async function pipeline(...cmds) {
+  const r = await fetch(`${URL_}/pipeline`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${TOKEN}`, "Content-Type": "application/json" },
+    body: JSON.stringify(cmds),
+  });
+  if (!r.ok) throw new Error(`redis ${r.status}`);
+  const out = await r.json();
+  const bad = out.find(x => x.error);
+  if (bad) throw new Error(bad.error);
+  return out.map(x => x.result);
+}
+
+function isOwner(req) {
+  const key = String(req.headers.authorization || "").replace(/^Bearer /, "");
+  return timingSafeEqual(createHash("sha256").update(key).digest(), Buffer.from(KEY_HASH, "hex"));
+}
+
+const clean = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+
+export default async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store");
+  try {
+    if (req.method === "GET") {
+      if (!isOwner(req)) return res.status(401).json({ error: "unauthorized" });
+      const [rows] = await pipeline(["LRANGE", LIST, "0", String(KEEP - 1)]);
+      return res.status(200).json({ items: rows.map(r => JSON.parse(r)) });
+    }
+    if (req.method === "POST") {
+      let body = req.body || {};
+      if (typeof body === "string") { try { body = JSON.parse(body) || {}; } catch { body = {}; } }
+      const text = clean(body.text, MAX_TEXT);
+      if (!text) return res.status(400).json({ error: "empty" });
+      const ip = (req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "unknown";
+      const bucket = `${NS}fb-rl:${ip}:${Math.floor(Date.now() / 3600000)}`;
+      const [used] = await pipeline(["INCR", bucket], ["EXPIRE", bucket, "3700"]);
+      if (Number(used) > LIMIT_PER_HOUR) return res.status(429).json({ error: "slow down" });
+      const item = { at: Date.now(), text, contact: clean(body.contact, MAX_CONTACT) };
+      await pipeline(["LPUSH", LIST, JSON.stringify(item)], ["LTRIM", LIST, "0", String(KEEP - 1)]);
+      return res.status(200).json({ ok: true });
+    }
+    return res.status(405).json({ error: "method not allowed" });
+  } catch (e) {
+    console.error("feedback", e);
+    return res.status(500).json({ error: "failed" });   // the page must never say "sent" when it was not
+  }
+}

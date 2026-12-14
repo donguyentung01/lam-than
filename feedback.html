@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Góp ý · làm thân</title>
+<style>
+  :root{color-scheme:light dark}
+  body{margin:0 auto;max-width:640px;padding:24px 16px;font:16px/1.5 system-ui,sans-serif}
+  h1{font-size:22px;margin:0 0 4px}
+  #status{margin:0 0 20px;opacity:.7;font-size:14px}
+  article{border:1px solid color-mix(in srgb,currentColor 20%,transparent);border-radius:12px;padding:14px 16px;margin:0 0 12px}
+  article p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+  article small{display:block;margin-top:8px;opacity:.7;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<h1>Góp ý</h1>
+<p id="status">Đang tải…</p>
+<main id="list"></main>
+<script>
+/* Visitors wrote this text, so it only ever goes in through textContent. */
+async function load(){
+  const status = document.getElementById("status"), list = document.getElementById("list");
+  list.replaceChildren();
+  try{
+    const r = await fetch("/api/feedback", {headers:{Authorization:"Bearer " + location.hash.slice(1)}});
+    if(r.status === 401){ status.textContent = "Link này thiếu khóa hoặc khóa không đúng."; return; }
+    if(!r.ok) throw new Error(r.status);
+    const {items} = await r.json();
+    status.textContent = items.length ? `${items.length} góp ý, mới nhất ở trên` : "Chưa có góp ý nào.";
+    for(const it of items){
+      const a = document.createElement("article"), p = document.createElement("p"), s = document.createElement("small");
+      p.textContent = it.text;
+      s.textContent = new Date(it.at).toLocaleString("vi-VN", {dateStyle:"medium", timeStyle:"short"}) + (it.contact ? " · " + it.contact : "");
+      a.append(p, s); list.append(a);
+    }
+  }catch(e){ status.textContent = "Không tải được. Thử tải lại trang."; }
+}
+addEventListener("hashchange", load);
+load();
+</script>
+</body>
+</html>
