@@ -1289,6 +1289,19 @@ const VG = (() => {
       ink("M52 58c1-4 4-6 6-10M55 58c1-4 4-6 7-10M49 58c1-3 3-5 5-8", .9);
       ink("M38 54c-2-3 2-5 0-8M44 53c-2-3 2-5 0-8", .8);
     },
+    nghi(){                                        // hand on chin, trying to remember if he ever did
+      ink(head(38, 30, 8)); ink("M31 27c2-6 11-7 14-1");
+      ink("M33 39c-2 11-2 22 0 33M43 39c2 11 2 22 0 33M38 54v18", 1.3);
+      ink("M33 41c-3 6-2 10 2 11 6 1 13-1 18-4");
+      ink("M43 40c5 2 9 5 10 9M53 49c0-5-4-10-9-12", 1.2);
+      ink("M41 37.5c1.5 1.2 4 1.2 5.5-.2", 1.1);
+      ink("M24 72h30", 1.2);
+      ink(head(54, 25, 1.3), 1); ink(head(59, 20, 2), 1);
+      wash("M65 19c-5 0-6-7 0-8 1-6 9-7 12-3 4-3 11-1 11 4 5 1 4 8-1 8z", C.blue, .3);
+      ink("M65 19c-5 0-6-7 0-8 1-6 9-7 12-3 4-3 11-1 11 4 5 1 4 8-1 8z", 1.1);
+      ink("M70 14.5h.5M75 14.5h.5M80 14.5h.5", 2);
+      star(82, 34, 1.6);
+    },
     triet(){                                       // the thinker under a crescent moon
       wash("M78 12a9 9 0 1 0 6 16 7 7 0 1 1-6-16z", C.ochre, .65);
       ink("M78 12a9 9 0 1 0 6 16 7 7 0 1 1-6-16z", 1.1);
@@ -1364,7 +1377,7 @@ function renderHome(){                                 // the two ways to play
   $("mode-tod-art").src = VG("ban", 320, 320);
   $("mode-hoi-meta").textContent = `${TOPICS.length} chủ đề · ${cardCount(TOPICS)} câu hỏi`;
   $("mode-tod-meta").textContent = `${TOD.length} chủ đề · ${cardCount(TOD)} lá`;
-  $("mode-nhb-art").src = VG("vui", 320, 320);
+  $("mode-nhb-art").src = VG("nghi", 320, 320);
   $("mode-vua-art").src = VG("vua", 320, 320);
   paintVuaMeta();
   $("mode-nhb-meta").textContent = cardCount(NHB) ? `${NHB.length} chủ đề · ${cardCount(NHB)} câu` : `${NHB.length} chủ đề · sắp có`;
