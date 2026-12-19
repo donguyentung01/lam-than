@@ -439,9 +439,12 @@
   #fb-form .fb-opts input:checked + label{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
   .fb-opts input:focus-visible + label{outline:2px solid var(--accent);outline-offset:3px}
   #fb-form .fb-ends{display:flex;justify-content:space-between;margin-top:6px;font-size:12px;color:var(--muted)}
-  #fb-form .fb-q{margin-top:4px;font-size:15px;font-weight:600;color:var(--text)}
-  select.fb-field{appearance:none;-webkit-appearance:none;padding-right:40px;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 20px) 50%,calc(100% - 15px) 50%;background-size:5px 5px;background-repeat:no-repeat}
-  select.fb-field:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  .fb-opt{font-weight:400;color:var(--muted);font-size:13px}
+  .fb-modes{display:flex;flex-wrap:wrap;gap:8px}
+  .fb-modes input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+  #fb-form .fb-modes label{padding:10px 14px;border-radius:999px;border:1px solid var(--line-strong);background:var(--field);color:var(--text);font-size:15px;font-weight:600;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+  #fb-form .fb-modes input:checked + label{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+  .fb-modes input:focus-visible + label{outline:2px solid var(--accent);outline-offset:3px}
   #fb-form .fb-err{margin:0;font-size:14px;font-weight:600}
   .hud-title{flex:1;text-align:center;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .hud-count{min-width:40px;text-align:right;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -732,8 +735,10 @@
         <div class="fb-opts"><input type="radio" name="rec" id="fb-rec1" value="1"><label for="fb-rec1">1</label><input type="radio" name="rec" id="fb-rec2" value="2"><label for="fb-rec2">2</label><input type="radio" name="rec" id="fb-rec3" value="3"><label for="fb-rec3">3</label><input type="radio" name="rec" id="fb-rec4" value="4"><label for="fb-rec4">4</label><input type="radio" name="rec" id="fb-rec5" value="5"><label for="fb-rec5">5</label></div>
         <div class="fb-ends"><span>1 · Chắc là không</span><span>5 · Chắc chắn rồi</span></div>
       </fieldset>
-      <label for="fb-deck" class="fb-q">Bạn thích bộ bài nào nhất?</label>
-      <select class="fb-field" id="fb-deck"><option value="">Chọn một bộ (không bắt buộc)</option></select>
+      <fieldset class="fb-scale">
+        <legend>Bạn thích cách chơi nào nhất? <span class="fb-opt">(không bắt buộc)</span></legend>
+        <div class="fb-modes"><input type="radio" name="mode" id="fb-mode0" value="Câu hỏi"><label for="fb-mode0">Câu hỏi</label><input type="radio" name="mode" id="fb-mode1" value="Thật hay Thách"><label for="fb-mode1">Thật hay Thách</label><input type="radio" name="mode" id="fb-mode2" value="Mình chưa bao giờ…"><label for="fb-mode2">Mình chưa bao giờ…</label><input type="radio" name="mode" id="fb-mode3" value="Cái này hay cái kia"><label for="fb-mode3">Cái này hay cái kia</label><input type="radio" name="mode" id="fb-mode4" value="Chén Vua"><label for="fb-mode4">Chén Vua</label></div>
+      </fieldset>
       <label for="fb-text">Góp ý thêm (không bắt buộc)</label>
       <textarea class="fb-field" id="fb-text" rows="3" maxlength="1000"></textarea>
       <label for="fb-contact">Email hoặc Instagram, nếu muốn mình trả lời (không bắt buộc)</label>
@@ -2145,17 +2150,7 @@ $("tip-bank").textContent = BANK_LINE;
 /* ---------- góp ý: saved by /api/feedback, read at /feedback.html ---------- */
 function fbError(msg){ $("fb-err").textContent = msg; $("fb-err").hidden = !msg; }
 function fbClose(){ $("fb").hidden = true; $("fb-open").focus(); }   // a half-written note stays for next time
-function fbDecks(){                                    // every deck, grouped by mode, filled once
-  const sel = $("fb-deck"); if(sel.options.length > 1) return;
-  [["Câu hỏi", TOPICS], ["Thật hay Thách", TOD], ["Mình chưa bao giờ…", NHB], ["Cái này hay cái kia", WYR]].forEach(([mode, list]) => {
-    const g = document.createElement("optgroup"); g.label = mode;
-    list.forEach(t => { const o = document.createElement("option"); o.value = `${mode} · ${t.name}`; o.textContent = `${t.name} (${mode})`; g.append(o); });
-    sel.append(g);
-  });
-  const o = document.createElement("option"); o.value = "Chén Vua"; o.textContent = "Chén Vua"; sel.append(o);
-}
 $("fb-open").addEventListener("click", () => {
-  fbDecks();
   $("fb-form").hidden = false; $("fb-done").hidden = true; fbError("");
   $("fb").hidden = false; $("fb-text").focus();
 });
@@ -2172,7 +2167,7 @@ $("fb-form").addEventListener("submit", async e => {
   fbError(""); $("fb-send").disabled = true; $("fb-send").textContent = "Đang gửi…";
   try{
     const r = await fetch("/api/feedback", {method:"POST", headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({like, rec, deck: $("fb-deck").value, text, contact: $("fb-contact").value.trim()})});
+      body: JSON.stringify({like, rec, mode: (document.querySelector('input[name="mode"]:checked') || {}).value || "", text, contact: $("fb-contact").value.trim()})});
     if(r.status === 429) fbError("Bạn gửi hơi nhiều rồi. Thử lại sau một tiếng nhé.");
     else if(!r.ok) throw new Error(r.status);
     else {
