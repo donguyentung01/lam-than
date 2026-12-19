@@ -457,6 +457,14 @@
   .fb-field{width:100%;min-height:46px;border-radius:10px;border:1px solid var(--line-strong);background:var(--field);color:var(--text);padding:11px 14px;font:inherit;font-size:16px;text-transform:none !important}
   textarea.fb-field{resize:vertical}
   textarea.fb-field:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  .fb-scale{border:0;margin:0 0 4px;padding:0;min-width:0}
+  .fb-scale legend{padding:0;margin-bottom:8px;font-size:15px;font-weight:600}
+  .fb-opts{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  .fb-opts input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+  #fb-form .fb-opts label{display:grid;place-items:center;height:46px;border-radius:10px;border:1px solid var(--line-strong);background:var(--field);color:var(--text);font-size:17px;font-weight:600;cursor:pointer;font-variant-numeric:tabular-nums;transition:background .15s,color .15s,border-color .15s}
+  #fb-form .fb-opts input:checked + label{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+  .fb-opts input:focus-visible + label{outline:2px solid var(--accent);outline-offset:3px}
+  #fb-form .fb-ends{display:flex;justify-content:space-between;margin-top:6px;font-size:12px;color:var(--muted)}
   #fb-form .fb-err{margin:0;font-size:14px;font-weight:600}
   .hud-title{flex:1;text-align:center;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .hud-count{min-width:40px;text-align:right;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -739,8 +747,18 @@
     <form id="fb-form">
       <div class="eyebrow">Góp ý</div>
       <h2 id="fb-title">Bạn thấy game thế nào?</h2>
-      <label for="fb-text">Điều bạn thích, chưa thích, hoặc muốn có thêm</label>
-      <textarea class="fb-field" id="fb-text" rows="5" maxlength="1000" required></textarea>
+      <fieldset class="fb-scale">
+        <legend>Bạn thích app này đến mức nào?</legend>
+        <div class="fb-opts"><input type="radio" name="like" id="fb-like1" value="1"><label for="fb-like1">1</label><input type="radio" name="like" id="fb-like2" value="2"><label for="fb-like2">2</label><input type="radio" name="like" id="fb-like3" value="3"><label for="fb-like3">3</label><input type="radio" name="like" id="fb-like4" value="4"><label for="fb-like4">4</label><input type="radio" name="like" id="fb-like5" value="5"><label for="fb-like5">5</label></div>
+        <div class="fb-ends"><span>1 · Không thích</span><span>5 · Rất thích</span></div>
+      </fieldset>
+      <fieldset class="fb-scale">
+        <legend>Bạn có muốn giới thiệu app cho bạn bè không?</legend>
+        <div class="fb-opts"><input type="radio" name="rec" id="fb-rec1" value="1"><label for="fb-rec1">1</label><input type="radio" name="rec" id="fb-rec2" value="2"><label for="fb-rec2">2</label><input type="radio" name="rec" id="fb-rec3" value="3"><label for="fb-rec3">3</label><input type="radio" name="rec" id="fb-rec4" value="4"><label for="fb-rec4">4</label><input type="radio" name="rec" id="fb-rec5" value="5"><label for="fb-rec5">5</label></div>
+        <div class="fb-ends"><span>1 · Chắc là không</span><span>5 · Chắc chắn rồi</span></div>
+      </fieldset>
+      <label for="fb-text">Góp ý thêm (không bắt buộc)</label>
+      <textarea class="fb-field" id="fb-text" rows="3" maxlength="1000"></textarea>
       <label for="fb-contact">Email hoặc Instagram, nếu muốn mình trả lời (không bắt buộc)</label>
       <input class="fb-field" id="fb-contact" type="text" maxlength="120" autocomplete="off" autocapitalize="none">
       <p class="fb-err" id="fb-err" role="alert" hidden></p>
@@ -1573,16 +1591,19 @@ $("fb-open").addEventListener("click", () => {
   $("fb").hidden = false; $("fb-text").focus();
 });
 $("fb-cancel").addEventListener("click", fbClose);
+$("fb-form").addEventListener("change", e => { if(e.target.type === "radio") fbError(""); });
 $("fb-close").addEventListener("click", fbClose);
 $("fb").addEventListener("keydown", e => { if(e.key === "Escape") fbClose(); });
 $("fb-form").addEventListener("submit", async e => {
   e.preventDefault();
   const text = $("fb-text").value.trim();
-  if(!text) return fbError("Bạn viết vài chữ trước nhé.");
+  const score = n => Number((document.querySelector(`input[name="${n}"]:checked`) || {}).value) || 0;
+  const like = score("like"), rec = score("rec");
+  if(!like || !rec) return fbError("Bạn chọn điểm cho cả hai câu nhé.");
   fbError(""); $("fb-send").disabled = true; $("fb-send").textContent = "Đang gửi…";
   try{
     const r = await fetch("/api/feedback", {method:"POST", headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({text, contact: $("fb-contact").value.trim()})});
+      body: JSON.stringify({like, rec, text, contact: $("fb-contact").value.trim()})});
     if(r.status === 429) fbError("Bạn gửi hơi nhiều rồi. Thử lại sau một tiếng nhé.");
     else if(!r.ok) throw new Error(r.status);
     else {

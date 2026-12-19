@@ -1,5 +1,5 @@
 /* Feedback from the home screen.
-   POST /api/feedback {text, contact?}  -> { ok:true } after saving it
+   POST /api/feedback {like, rec, text?, contact?}   like/rec: 1 to 5  -> { ok:true } after saving it
    GET  /api/feedback                   -> { items:[...] } newest first, owner only
 
    The owner reads it at /feedback.html#<key>. The key travels in the Authorization header,
@@ -51,12 +51,14 @@ export default async function handler(req, res) {
       let body = req.body || {};
       if (typeof body === "string") { try { body = JSON.parse(body) || {}; } catch { body = {}; } }
       const text = clean(body.text, MAX_TEXT);
-      if (!text) return res.status(400).json({ error: "empty" });
+      const score = v => (Number.isInteger(v) && v >= 1 && v <= 5 ? v : 0);
+      const like = score(body.like), rec = score(body.rec);
+      if (!text && !like && !rec) return res.status(400).json({ error: "empty" });
       const ip = (req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "unknown";
       const bucket = `${NS}fb-rl:${ip}:${Math.floor(Date.now() / 3600000)}`;
       const [used] = await pipeline(["INCR", bucket], ["EXPIRE", bucket, "3700"]);
       if (Number(used) > LIMIT_PER_HOUR) return res.status(429).json({ error: "slow down" });
-      const item = { at: Date.now(), text, contact: clean(body.contact, MAX_CONTACT) };
+      const item = { at: Date.now(), like, rec, text, contact: clean(body.contact, MAX_CONTACT) };
       await pipeline(["LPUSH", LIST, JSON.stringify(item)], ["LTRIM", LIST, "0", String(KEEP - 1)]);
       return res.status(200).json({ ok: true });
     }
