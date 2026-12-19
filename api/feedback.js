@@ -58,7 +58,7 @@ export default async function handler(req, res) {
       const bucket = `${NS}fb-rl:${ip}:${Math.floor(Date.now() / 3600000)}`;
       const [used] = await pipeline(["INCR", bucket], ["EXPIRE", bucket, "3700"]);
       if (Number(used) > LIMIT_PER_HOUR) return res.status(429).json({ error: "slow down" });
-      const item = { at: Date.now(), like, rec, mode: clean(body.mode, 40), text, contact: clean(body.contact, MAX_CONTACT) };
+      const item = { at: Date.now(), like, rec, mode: clean(body.mode, 40), from: body.from === "card" ? "card" : "", text, contact: clean(body.contact, MAX_CONTACT) };
       await pipeline(["LPUSH", LIST, JSON.stringify(item)], ["LTRIM", LIST, "0", String(KEEP - 1)]);
       return res.status(200).json({ ok: true });
     }

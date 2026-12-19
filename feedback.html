@@ -49,7 +49,7 @@ async function load(){
         sc.textContent = `Thích app: ${it.like || "–"}/5 · Giới thiệu: ${it.rec || "–"}/5` + ((it.mode || it.deck) ? ` · Thích nhất: ${it.mode || it.deck}` : "");
         a.append(sc);
       }
-      s.textContent = new Date(it.at).toLocaleString("vi-VN", {dateStyle:"medium", timeStyle:"short"}) + (it.contact ? " · " + it.contact : "");
+      s.textContent = new Date(it.at).toLocaleString("vi-VN", {dateStyle:"medium", timeStyle:"short"}) + (it.contact ? " · " + it.contact : "") + (it.from === "card" ? " · từ lá trong bộ bài" : "");
       a.append(...(it.text ? [p] : []), s); list.append(a);
     }
   }catch(e){ status.textContent = "Không tải được. Thử tải lại trang."; }
