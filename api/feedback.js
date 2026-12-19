@@ -1,5 +1,5 @@
 /* Feedback from the home screen.
-   POST /api/feedback {like, rec, text?, contact?}   like/rec: 1 to 5  -> { ok:true } after saving it
+   POST /api/feedback {like, rec, deck?, text?, contact?}   like/rec: 1 to 5  -> { ok:true } after saving it
    GET  /api/feedback                   -> { items:[...] } newest first, owner only
 
    The owner reads it at /feedback.html#<key>. The key travels in the Authorization header,
@@ -58,7 +58,7 @@ export default async function handler(req, res) {
       const bucket = `${NS}fb-rl:${ip}:${Math.floor(Date.now() / 3600000)}`;
       const [used] = await pipeline(["INCR", bucket], ["EXPIRE", bucket, "3700"]);
       if (Number(used) > LIMIT_PER_HOUR) return res.status(429).json({ error: "slow down" });
-      const item = { at: Date.now(), like, rec, text, contact: clean(body.contact, MAX_CONTACT) };
+      const item = { at: Date.now(), like, rec, deck: clean(body.deck, 80), text, contact: clean(body.contact, MAX_CONTACT) };
       await pipeline(["LPUSH", LIST, JSON.stringify(item)], ["LTRIM", LIST, "0", String(KEEP - 1)]);
       return res.status(200).json({ ok: true });
     }
