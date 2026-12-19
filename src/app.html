@@ -2085,10 +2085,12 @@ async function startGame(){
    ?survey=reset brings it back on this phone, for testing. */
 const SV_AFTER = 10, SV_KEY = "lt-survey";
 let svFlips = 0;
-if(/[?&]survey=reset\b/.test(location.search)) store(SV_KEY, null);
-function svDue(){ return svFlips >= SV_AFTER && !stored(SV_KEY); }
+const svGet = () => { try{ return localStorage.getItem(SV_KEY) || ""; }catch(e){ return "x"; } };   // no storage: never ask
+const svSet = v => { try{ v === null ? localStorage.removeItem(SV_KEY) : localStorage.setItem(SV_KEY, v); }catch(e){} };
+if(/[?&]survey=reset\b/.test(location.search)) svSet(null);
+function svDue(){ return svFlips >= SV_AFTER && !svGet(); }
 function svVote(n){
-  store(SV_KEY, "voted");
+  svSet("voted");
   state.card.voted = n; renderPlay();
   fetch("/api/feedback", {method:"POST", headers:{"Content-Type":"application/json"},
     body: JSON.stringify({like:n, from:"card"})}).catch(() => {});
@@ -2120,7 +2122,7 @@ function drawCard(){
   if(state.card && !state.noRecord && !state.card.survey) state.history.push(state.card);   // a skipped card goes back in the pile, not the trail
   state.noRecord = false;
   if(svDue()){                                           // the survey takes this turn; the deck does not move
-    store(SV_KEY, "shown");
+    svSet("shown");
     state.card = {survey:true, topic: state.pile[0].topic, counted:true}; state.flipped = true;
     return;
   }
