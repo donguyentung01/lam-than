@@ -37,16 +37,16 @@ async function load(){
     const mean = k => { const v = items.map(it => it[k]).filter(Boolean); return v.length ? `${(v.reduce((a, b) => a + b, 0) / v.length).toFixed(1)}/5 (${v.length} người)` : "chưa có"; };
     const avg = document.getElementById("avg");
     avg.hidden = !items.some(it => it.like || it.rec);
-    const fav = {}; items.forEach(it => { if(it.deck) fav[it.deck] = (fav[it.deck] || 0) + 1; });
+    const fav = {}; items.forEach(it => { const m = it.mode || it.deck; if(m) fav[m] = (fav[m] || 0) + 1; });
     const top = Object.entries(fav).sort((a, b) => b[1] - a[1]).map(([d, n]) => `${d} (${n})`).join(", ");
-    avg.hidden = !items.some(it => it.like || it.rec || it.deck);
-    avg.textContent = `Trung bình · Thích app: ${mean("like")} · Giới thiệu bạn bè: ${mean("rec")}` + (top ? `\nBộ được thích nhất: ${top}` : "");
+    avg.hidden = !items.some(it => it.like || it.rec || it.mode || it.deck);
+    avg.textContent = `Trung bình · Thích app: ${mean("like")} · Giới thiệu bạn bè: ${mean("rec")}` + (top ? `\nCách chơi được thích nhất: ${top}` : "");
     for(const it of items){
       const a = document.createElement("article"), p = document.createElement("p"), s = document.createElement("small");
       p.textContent = it.text || "";
-      if(it.like || it.rec || it.deck){
+      if(it.like || it.rec || it.mode || it.deck){
         const sc = document.createElement("p"); sc.className = "scores";
-        sc.textContent = `Thích app: ${it.like || "–"}/5 · Giới thiệu: ${it.rec || "–"}/5` + (it.deck ? ` · Thích nhất: ${it.deck}` : "");
+        sc.textContent = `Thích app: ${it.like || "–"}/5 · Giới thiệu: ${it.rec || "–"}/5` + ((it.mode || it.deck) ? ` · Thích nhất: ${it.mode || it.deck}` : "");
         a.append(sc);
       }
       s.textContent = new Date(it.at).toLocaleString("vi-VN", {dateStyle:"medium", timeStyle:"short"}) + (it.contact ? " · " + it.contact : "");
