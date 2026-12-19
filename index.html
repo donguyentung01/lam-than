@@ -343,10 +343,19 @@
   .front-face.final{background:var(--final);color:var(--final-ink)}
   .f-top{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;opacity:.75}
   .q{flex:1;display:flex;align-items:center;font-family:var(--card-font);font-weight:var(--card-weight);font-size:clamp(20px,5.8vw,25px);line-height:1.3;letter-spacing:-.01em;text-wrap:pretty;margin:10px 0}
+  /* the survey card */
+  .sv{width:100%;display:grid;gap:12px;text-align:center}
+  .sv-q{margin:0;font-size:clamp(22px,6vw,26px)}
+  .sv-row{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  .sv-btn{height:50px;border-radius:12px;border:1.5px solid currentColor;background:transparent;color:inherit;font:inherit;font-family:var(--sans);font-size:19px;font-weight:700;cursor:pointer}
+  .sv-btn:active{transform:scale(.96)}
+  .sv-ends{display:flex;justify-content:space-between;font-family:var(--sans);font-size:12px;opacity:.75}
+  .sv-more{justify-self:center;margin-top:4px;background:none;border:0;color:inherit;font-family:var(--sans);font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:6px}
+  .sv-hint{margin:0;font-family:var(--sans);font-size:12px;opacity:.6}
   /* Cái này hay cái kia: the two sides sit apart, with "hay" between them */
   .q.wyr{flex-direction:column;justify-content:center;align-items:stretch;gap:10px;font-size:clamp(18px,5vw,22px)}
   .q.wyr .opt{margin:0}
-  .q.wyr .or{display:flex;align-items:center;gap:10px;font-family:var(--body,inherit);font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:600;opacity:.7}
+  .q.wyr .or{display:flex;align-items:center;gap:10px;font-family:var(--sans);font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:600;opacity:.7}
   .q.wyr .or::before,.q.wyr .or::after{content:"";flex:1;border-top:1px solid currentColor;opacity:.4}
   .f-bot{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;font-size:11px;opacity:.7}
   .f-bot .n{font-family:var(--display);font-style:var(--display-style);font-size:15px;white-space:nowrap}
@@ -1750,11 +1759,50 @@ function startGame(){
   deal(); state.round = 1; state.autoFlip = true;   // cards open face up, no tap needed
   drawCard(); show("play");
 }
+/* The survey card: once per phone, dealt in place of the next card after SV_AFTER cards in
+   one visit. It looks and moves like any card, so swiping past it is the whole "no thanks".
+   ?survey=reset brings it back on this phone, for testing. */
+const SV_AFTER = 10, SV_KEY = "lt-survey";
+let svFlips = 0;
+if(/[?&]survey=reset\b/.test(location.search)) store(SV_KEY, null);
+function svDue(){ return svFlips >= SV_AFTER && !stored(SV_KEY); }
+function svVote(n){
+  store(SV_KEY, "voted");
+  state.card.voted = n; renderPlay();
+  fetch("/api/feedback", {method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({like:n, from:"card"})}).catch(() => {});
+}
+function paintSurvey(el){
+  el.classList.remove("wyr");
+  const c = state.card, p = (tag, cls, text) => { const n = document.createElement(tag); if(cls) n.className = cls; if(text) n.textContent = text; return n; };
+  const box = p("div", "sv");
+  if(!c.voted){
+    box.append(p("p", "sv-q", "Làm thân chơi vui không?"));
+    const row = p("div", "sv-row");
+    for(let i = 1; i <= 5; i++){ const b = p("button", "sv-btn", String(i)); b.type = "button"; b.addEventListener("click", () => svVote(i)); row.append(b); }
+    box.append(row, p("div", "sv-ends"));
+    box.lastChild.append(p("span", "", "1 · chán"), p("span", "", "5 · rất vui"));
+  } else {
+    box.append(p("p", "sv-q", "Cảm ơn bạn!"));
+  }
+  const more = p("button", "sv-more", c.voted ? "Viết thêm góp ý" : "Muốn nói nhiều hơn? Góp ý"); more.type = "button";
+  more.addEventListener("click", () => {
+    if(c.voted){ const r = document.getElementById("fb-like" + c.voted); if(r) r.checked = true; }
+    $("fb-open").click();
+  });
+  box.append(more, p("p", "sv-hint", "Vuốt qua để chơi tiếp"));
+  el.replaceChildren(box);
+}
 function drawCard(){
   if(!state.pile.length){ deal(); state.round++; }       // no final card: reshuffle and keep going
-  if(state.card && !state.noRecord) state.history.push(state.card);   // a skipped card goes back in the pile, not the trail
+  if(state.card && !state.noRecord && !state.card.survey) state.history.push(state.card);   // a skipped card goes back in the pile, not the trail
   state.noRecord = false;
-  state.card = state.pile.shift(); state.drawn++;
+  if(svDue()){                                           // the survey takes this turn; the deck does not move
+    store(SV_KEY, "shown");
+    state.card = {survey:true, topic: state.pile[0].topic, counted:true}; state.flipped = true;
+    return;
+  }
+  state.card = state.pile.shift(); state.drawn++; svFlips++;
   state.flipped = state.autoFlip;                        // after the first flip, cards arrive face up
   if(!state.card.counted){                               // a question counts the first time it is on the table
     state.card.counted = true;
@@ -1766,10 +1814,10 @@ function renderPlay(){
   $("hud-title").textContent = ts.length === 1 ? ts[0].name : `${ts.length} chủ đề`;
   $("hud-count").textContent = `${state.drawn}/${state.total}`;
   $("front").dataset.c = list.indexOf(t) % 4;
-  $("f-topic").textContent = t.name;
-  $("f-ask").textContent = nhb() ? "Ai từng rồi?" : wyr() ? "Chọn một" : "Có hay không?";
-  paintQ($("q"), c.text);
-  $("f-n").textContent = String(state.drawn).padStart(2, "0");
+  $("f-topic").textContent = c.survey ? "Lá đặc biệt" : t.name;
+  $("f-ask").textContent = c.survey ? "Một chạm thôi" : nhb() ? "Ai từng rồi?" : wyr() ? "Chọn một" : "Có hay không?";
+  c.survey ? paintSurvey($("q")) : paintQ($("q"), c.text);
+  $("f-n").textContent = c.survey ? "★" : String(state.drawn).padStart(2, "0");
   $("card").classList.toggle("flipped", state.flipped);
   $("skip").disabled = !state.flipped;
   $("prev").disabled = !state.history.length;
@@ -1787,8 +1835,8 @@ function goBack(dir = "r"){
   card.classList.add(dir === "l" ? "leave-l" : "leave-r");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   setTimeout(() => {
-    state.pile.unshift(state.card);
-    state.card = state.history.pop(); state.drawn--;
+    if(!state.card.survey){ state.pile.unshift(state.card); state.drawn--; }
+    state.card = state.history.pop();
     state.flipped = true;
     card.classList.remove("leave-l", "leave-r");
     card.classList.add("enter");
@@ -1813,6 +1861,7 @@ function advance(dir = "r"){
 }
 function skipCard(){                                    // the card goes to the bottom of the pile, to come back later
   if(!state.flipped) return false;
+  if(state.card.survey){ advance("d"); return true; }  // "để sau" on the survey just moves on
   state.pile.push(state.card); state.drawn--; state.noRecord = true; advance("d");
   return true;
 }
@@ -1860,7 +1909,7 @@ $("fb-form").addEventListener("submit", async e => {
 (() => {
   const card = $("card"); let x0 = null, y0 = 0, dx = 0, dy = 0, id = null;
   card.addEventListener("pointerdown", e => {
-    if(!state.flipped) return;
+    if(!state.flipped || e.target.closest("button")) return;   // the survey's buttons take their own taps
     x0 = e.clientX; y0 = e.clientY; dx = dy = 0; id = e.pointerId; card.setPointerCapture(id); card.classList.add("dragging");
   });
   card.addEventListener("pointermove", e => {
