@@ -7,54 +7,301 @@
 <meta name="referrer" content="no-referrer">
 <title>Góp ý · làm thân</title>
 <style>
-  :root{color-scheme:light dark}
-  body{margin:0 auto;max-width:640px;padding:24px 16px;font:16px/1.5 system-ui,sans-serif}
-  h1{font-size:22px;margin:0 0 4px}
-  #status{margin:0 0 20px;opacity:.7;font-size:14px}
-  article{border:1px solid color-mix(in srgb,currentColor 20%,transparent);border-radius:12px;padding:14px 16px;margin:0 0 12px}
-  article p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
-  .scores{margin:0 0 6px;font-weight:600;font-variant-numeric:tabular-nums}
-  .avg{white-space:pre-line;margin:0 0 20px;padding:12px 16px;border-radius:12px;background:color-mix(in srgb,currentColor 8%,transparent);font-variant-numeric:tabular-nums}
-  article small{display:block;margin-top:8px;opacity:.7;overflow-wrap:anywhere}
+  :root{
+    color-scheme:light;
+    --page:#f5f5f4; --surface-1:#ffffff; --line:#e7e5e4; --grid:#efedec;
+    --text-primary:#191919; --text-secondary:#666666; --text-muted:#8a8a8a;
+    --series-1:#257de0; --track:#e8eef8; --danger:#c62828;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      color-scheme:dark;
+      --page:#111111; --surface-1:#191919; --line:#2b2b2b; --grid:#242424;
+      --text-primary:#efefef; --text-secondary:#9c9c9c; --text-muted:#7a7a7a;
+      --series-1:#338ced; --track:#1f2a3a; --danger:#ef6c6c;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--text-primary);font:14px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+  h1{font-size:20px;font-weight:650;margin:0;letter-spacing:-.01em}
+  .sub{color:var(--text-secondary);font-size:13px;margin-top:2px}
+  button{font:inherit;color:inherit;cursor:pointer}
+  .ghost{background:var(--surface-1);border:1px solid var(--line);border-radius:8px;padding:6px 12px}
+  .ghost:hover{border-color:var(--text-muted)}
+
+  .filters{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+  .seg{display:inline-flex;background:var(--surface-1);border:1px solid var(--line);border-radius:8px;padding:2px}
+  .seg button{border:0;background:none;padding:5px 12px;border-radius:6px;color:var(--text-secondary)}
+  .seg button[aria-pressed="true"]{background:var(--page);color:var(--text-primary);font-weight:600;box-shadow:0 0 0 1px var(--line)}
+
+  .card{background:var(--surface-1);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .card h2{font-size:13px;font-weight:600;margin:0 0 14px;color:var(--text-secondary)}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin-bottom:12px}
+  .kpi .label{font-size:13px;color:var(--text-secondary)}
+  .kpi .value{font-size:32px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:4px 0 2px}
+  .kpi .value small{font-size:15px;font-weight:500;color:var(--text-secondary)}
+  .kpi .note{font-size:12px;color:var(--text-muted)}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px;margin-bottom:12px}
+  .wide{grid-column:1/-1}
+
+  /* daily columns */
+  .cols{position:relative;height:160px;border-top:1px solid var(--grid);display:flex;align-items:flex-end;gap:2px;border-bottom:1px solid var(--line);
+        background:repeating-linear-gradient(to top,transparent 0 39px,var(--grid) 39px 40px)}
+  .col{flex:1;height:100%;display:flex;align-items:flex-end;justify-content:center;min-width:0}
+  .col i{display:block;width:100%;max-width:28px;background:var(--series-1);border-radius:4px 4px 0 0;min-height:0}
+  .col:hover i{filter:brightness(1.12)}
+  .xaxis{display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:6px;font-variant-numeric:tabular-nums}
+  .ymax{position:absolute;top:-2px;left:0;font-size:11px;color:var(--text-muted);background:var(--surface-1);padding-right:4px}
+
+  /* meter list */
+  .meters{display:grid;gap:10px}
+  .meter{display:grid;grid-template-columns:minmax(90px,max-content) 1fr 70px;align-items:center;gap:10px}
+  .meter .name{color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .meter .bar{height:10px;background:var(--track);border-radius:4px;overflow:hidden}
+  .meter .bar i{display:block;height:100%;background:var(--series-1);border-radius:4px}
+  .meter .fig{text-align:right;font-variant-numeric:tabular-nums;color:var(--text-secondary)}
+  .meter .fig b{color:var(--text-primary);font-weight:600}
+  .empty{color:var(--text-muted);font-size:13px;padding:8px 0}
+
+  /* feed table */
+  table{width:100%;border-collapse:collapse}
+  th{font-size:12px;font-weight:600;color:var(--text-secondary);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:10px;border-bottom:1px solid var(--grid);vertical-align:top}
+  tr:last-child td{border-bottom:0}
+  td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+  td.when{white-space:nowrap;color:var(--text-secondary);font-variant-numeric:tabular-nums}
+  td.text{white-space:pre-wrap;overflow-wrap:anywhere;min-width:180px}
+  td.text small{display:block;color:var(--text-muted);margin-top:2px}
+  .tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--text-secondary);white-space:nowrap}
+  .del{border:0;background:none;color:var(--text-muted);padding:2px 6px;border-radius:6px}
+  .del:hover{color:var(--danger);background:var(--grid)}
+  .tablewrap{overflow-x:auto;margin:0 -18px -16px;padding:0 8px 6px}
+  .feedhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+  .feedhead h2{margin:0}
+  .feedhead label{font-size:13px;color:var(--text-secondary);display:flex;gap:6px;align-items:center}
+
+  #tip{position:fixed;pointer-events:none;background:var(--text-primary);color:var(--surface-1);font-size:12px;padding:6px 9px;border-radius:6px;
+       transform:translate(-50%,calc(-100% - 10px));white-space:nowrap;opacity:0;transition:opacity .08s;font-variant-numeric:tabular-nums}
+  #status{padding:40px 0;text-align:center;color:var(--text-secondary)}
 </style>
 </head>
 <body>
-<h1>Góp ý</h1>
-<p id="status">Đang tải…</p>
-<p class="avg" id="avg" hidden></p>
-<main id="list"></main>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Góp ý · làm thân</h1>
+      <div class="sub" id="sub">Đang tải…</div>
+    </div>
+    <button class="ghost" id="reload" type="button">Tải lại</button>
+  </header>
+
+  <div id="status" hidden></div>
+
+  <div id="dash" hidden>
+    <div class="filters">
+      <div class="seg" id="f-range" role="group" aria-label="Khoảng thời gian">
+        <button type="button" data-v="7">7 ngày</button>
+        <button type="button" data-v="30">30 ngày</button>
+        <button type="button" data-v="0">Tất cả</button>
+      </div>
+      <div class="seg" id="f-src" role="group" aria-label="Nguồn">
+        <button type="button" data-v="all">Mọi nguồn</button>
+        <button type="button" data-v="card">Lá trong bộ bài</button>
+        <button type="button" data-v="form">Form góp ý</button>
+      </div>
+    </div>
+
+    <section class="kpis">
+      <div class="card kpi"><div class="label">Lượt phản hồi</div><div class="value" id="k-n"></div><div class="note" id="k-n-note"></div></div>
+      <div class="card kpi"><div class="label">Thích app</div><div class="value" id="k-like"></div><div class="note" id="k-like-note"></div></div>
+      <div class="card kpi"><div class="label">Giới thiệu cho bạn bè</div><div class="value" id="k-rec"></div><div class="note" id="k-rec-note"></div></div>
+      <div class="card kpi"><div class="label">Góp ý viết tay</div><div class="value" id="k-text"></div><div class="note" id="k-text-note"></div></div>
+    </section>
+
+    <section class="grid">
+      <div class="card wide">
+        <h2>Phản hồi mỗi ngày</h2>
+        <div class="cols" id="c-days"></div>
+        <div class="xaxis" id="c-days-x"></div>
+      </div>
+      <div class="card"><h2>Điểm “Thích app”</h2><div class="meters" id="c-like"></div></div>
+      <div class="card"><h2>Điểm “Giới thiệu cho bạn bè”</h2><div class="meters" id="c-rec"></div></div>
+      <div class="card wide"><h2>Cách chơi được thích nhất</h2><div class="meters" id="c-mode"></div></div>
+    </section>
+
+    <section class="card">
+      <div class="feedhead">
+        <h2>Tất cả phản hồi</h2>
+        <label><input type="checkbox" id="only-text"> Chỉ hiện góp ý có chữ</label>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Thời gian</th><th>Nguồn</th><th>Thích</th><th>Giới thiệu</th><th>Cách chơi</th><th>Góp ý</th><th></th></tr></thead>
+          <tbody id="feed"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+<div id="tip" role="tooltip"></div>
+
 <script>
-/* Visitors wrote this text, so it only ever goes in through textContent. */
-async function load(){
-  const status = document.getElementById("status"), list = document.getElementById("list");
-  list.replaceChildren();
-  try{
-    const r = await fetch("/api/feedback", {headers:{Authorization:"Bearer " + location.hash.slice(1)}});
-    if(r.status === 401){ status.textContent = "Link này thiếu khóa hoặc khóa không đúng."; return; }
-    if(!r.ok) throw new Error(r.status);
-    const {items} = await r.json();
-    status.textContent = items.length ? `${items.length} góp ý, mới nhất ở trên` : "Chưa có góp ý nào.";
-    const mean = k => { const v = items.map(it => it[k]).filter(Boolean); return v.length ? `${(v.reduce((a, b) => a + b, 0) / v.length).toFixed(1)}/5 (${v.length} người)` : "chưa có"; };
-    const avg = document.getElementById("avg");
-    avg.hidden = !items.some(it => it.like || it.rec);
-    const fav = {}; items.forEach(it => { const m = it.mode || it.deck; if(m) fav[m] = (fav[m] || 0) + 1; });
-    const top = Object.entries(fav).sort((a, b) => b[1] - a[1]).map(([d, n]) => `${d} (${n})`).join(", ");
-    avg.hidden = !items.some(it => it.like || it.rec || it.mode || it.deck);
-    avg.textContent = `Trung bình · Thích app: ${mean("like")} · Giới thiệu bạn bè: ${mean("rec")}` + (top ? `\nCách chơi được thích nhất: ${top}` : "");
-    for(const it of items){
-      const a = document.createElement("article"), p = document.createElement("p"), s = document.createElement("small");
-      p.textContent = it.text || "";
-      if(it.like || it.rec || it.mode || it.deck){
-        const sc = document.createElement("p"); sc.className = "scores";
-        sc.textContent = `Thích app: ${it.like || "–"}/5 · Giới thiệu: ${it.rec || "–"}/5` + ((it.mode || it.deck) ? ` · Thích nhất: ${it.mode || it.deck}` : "");
-        a.append(sc);
-      }
-      s.textContent = new Date(it.at).toLocaleString("vi-VN", {dateStyle:"medium", timeStyle:"short"}) + (it.contact ? " · " + it.contact : "") + (it.from === "card" ? " · từ lá trong bộ bài" : "");
-      a.append(...(it.text ? [p] : []), s); list.append(a);
-    }
-  }catch(e){ status.textContent = "Không tải được. Thử tải lại trang."; }
+/* Visitors wrote the feedback, so their text only ever goes in through textContent. */
+const KEY = () => location.hash.slice(1);
+const $ = id => document.getElementById(id);
+const DAY = 86400000;
+let all = [], range = 30, src = "all";
+
+const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); Object.assign(e, props); e.append(...kids); return e; };
+const fmtDay = t => new Date(t).toLocaleDateString("vi-VN", {day:"numeric", month:"numeric"});
+const fmtTime = t => new Date(t).toLocaleString("vi-VN", {day:"numeric", month:"numeric", hour:"2-digit", minute:"2-digit"});
+const startOfDay = t => { const d = new Date(t); d.setHours(0,0,0,0); return d.getTime(); };
+const modeOf = it => it.mode || it.deck || "";
+const srcOf = it => it.from === "card" ? "card" : "form";
+
+/* ---------- tooltip ---------- */
+const tip = $("tip");
+function hover(node, text){
+  node.addEventListener("pointerenter", () => { tip.textContent = text; tip.style.opacity = 1; });
+  node.addEventListener("pointermove", e => { tip.style.left = e.clientX + "px"; tip.style.top = e.clientY + "px"; });
+  node.addEventListener("pointerleave", () => { tip.style.opacity = 0; });
 }
+
+/* ---------- filters ---------- */
+function seg(id, get, set){
+  const g = $(id);
+  const paint = () => g.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === String(get()))));
+  g.addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; set(b.dataset.v); paint(); render(); });
+  paint();
+}
+seg("f-range", () => range, v => range = Number(v));
+seg("f-src", () => src, v => src = v);
+$("only-text").addEventListener("change", render);
+$("reload").addEventListener("click", load);
 addEventListener("hashchange", load);
+
+function filtered(){
+  const from = range ? startOfDay(Date.now()) - (range - 1) * DAY : 0;
+  return all.filter(it => it.at >= from && (src === "all" || srcOf(it) === src));
+}
+
+/* ---------- pieces ---------- */
+const mean = v => v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0;
+function scoreKpi(items, k, id){
+  const v = items.map(it => it[k]).filter(Boolean);
+  if(!v.length){ $(id).textContent = "–"; $(id + "-note").textContent = "chưa có điểm"; return; }
+  $(id).replaceChildren(mean(v).toFixed(1), el("small", {textContent:" / 5"}));
+  const top = v.filter(x => x >= 4).length;
+  $(id + "-note").textContent = `${v.length} người chấm · ${Math.round(top / v.length * 100)}% cho 4 hoặc 5 điểm`;
+}
+
+function meters(box, rows){
+  box.replaceChildren();
+  const total = rows.reduce((a, r) => a + r.n, 0);
+  if(!total){ box.append(el("div", {className:"empty", textContent:"Chưa có dữ liệu trong khoảng này."})); return; }
+  const max = Math.max(...rows.map(r => r.n));
+  for(const r of rows){
+    const fill = el("i"); fill.style.width = (max ? r.n / max * 100 : 0) + "%";
+    const pct = Math.round(r.n / total * 100);
+    const row = el("div", {className:"meter"},
+      el("div", {className:"name", textContent:r.name}),
+      el("div", {className:"bar"}, fill),
+      el("div", {className:"fig"}, el("b", {textContent:String(r.n)}), ` · ${pct}%`));
+    hover(row, `${r.name}: ${r.n} lượt (${pct}%)`);
+    box.append(row);
+  }
+}
+function dist(items, k){
+  return [5,4,3,2,1].map(s => ({name:`${s} điểm`, n:items.filter(it => it[k] === s).length}));
+}
+
+function days(items){
+  const box = $("c-days"), ax = $("c-days-x");
+  box.replaceChildren(); ax.replaceChildren();
+  const today = startOfDay(Date.now());
+  const first = range ? today - (range - 1) * DAY : startOfDay(Math.min(today, ...items.map(it => it.at)));
+  const n = Math.max(1, Math.round((today - first) / DAY) + 1);
+  const counts = Array(n).fill(0);
+  for(const it of items){ const i = Math.round((startOfDay(it.at) - first) / DAY); if(i >= 0 && i < n) counts[i]++; }
+  const max = Math.max(1, ...counts);
+  const top = Math.max(4, Math.ceil(max / 4) * 4);
+  box.append(el("span", {className:"ymax", textContent:String(top)}));
+  counts.forEach((c, i) => {
+    const bar = el("i"); bar.style.height = (c / top * 100) + "%";
+    const col = el("div", {className:"col"}, bar);
+    const d = new Date(first + i * DAY + DAY / 2);
+    hover(col, `${d.toLocaleDateString("vi-VN", {weekday:"short", day:"numeric", month:"numeric"})}: ${c} phản hồi`);
+    box.append(col);
+  });
+  const ticks = n <= 7 ? n : 5;
+  for(let j = 0; j < ticks; j++){
+    const i = ticks === 1 ? 0 : Math.round(j * (n - 1) / (ticks - 1));
+    ax.append(el("span", {textContent: i === n - 1 ? "Hôm nay" : fmtDay(first + i * DAY + DAY / 2)}));
+  }
+}
+
+function feed(items){
+  const body = $("feed"); body.replaceChildren();
+  const rows = $("only-text").checked ? items.filter(it => it.text) : items;
+  if(!rows.length){ body.append(el("tr", {}, el("td", {colSpan:7, className:"empty", textContent:"Không có phản hồi nào."}))); return; }
+  for(const it of rows){
+    const text = el("td", {className:"text", textContent: it.text || ""});
+    if(it.contact) text.append(el("small", {textContent:"Liên hệ: " + it.contact}));
+    if(!it.text && !it.contact) text.append(el("span", {className:"tag", textContent:"không có chữ"}));
+    const del = el("button", {className:"del", type:"button", textContent:"Xoá", title:"Xoá phản hồi này"});
+    del.addEventListener("click", () => remove({ats:[it.at]}, "Xoá phản hồi này?"));
+    body.append(el("tr", {},
+      el("td", {className:"when", textContent: fmtTime(it.at)}),
+      el("td", {}, el("span", {className:"tag", textContent: srcOf(it) === "card" ? "Lá bài" : "Form"})),
+      el("td", {className:"num", textContent: it.like ? it.like + "/5" : "–"}),
+      el("td", {className:"num", textContent: it.rec ? it.rec + "/5" : "–"}),
+      el("td", {textContent: modeOf(it) || "–"}),
+      text,
+      el("td", {}, del)));
+  }
+}
+
+function render(){
+  const items = filtered();
+  $("k-n").textContent = String(items.length);
+  const card = items.filter(it => srcOf(it) === "card").length;
+  $("k-n-note").textContent = `${card} từ lá bài · ${items.length - card} từ form`;
+  scoreKpi(items, "like", "k-like");
+  scoreKpi(items, "rec", "k-rec");
+  const txt = items.filter(it => it.text).length;
+  $("k-text").textContent = String(txt);
+  $("k-text-note").textContent = items.filter(it => it.contact).length + " người để lại liên hệ";
+  days(items);
+  meters($("c-like"), dist(items, "like"));
+  meters($("c-rec"), dist(items, "rec"));
+  const fav = {}; items.forEach(it => { const m = modeOf(it); if(m) fav[m] = (fav[m] || 0) + 1; });
+  meters($("c-mode"), Object.entries(fav).sort((a, b) => b[1] - a[1]).map(([name, n]) => ({name, n})));
+  feed(items);
+}
+
+async function remove(body, question){
+  if(!confirm(question)) return;
+  const r = await fetch("/api/feedback", {method:"DELETE", headers:{Authorization:"Bearer " + KEY(), "Content-Type":"application/json"}, body:JSON.stringify(body)});
+  if(!r.ok){ alert("Xoá không được. Thử lại sau."); return; }
+  load();
+}
+
+async function load(){
+  const status = $("status");
+  try{
+    const r = await fetch("/api/feedback", {headers:{Authorization:"Bearer " + KEY()}});
+    if(r.status === 401){ $("dash").hidden = true; status.hidden = false; status.textContent = "Link này thiếu khóa hoặc khóa không đúng."; $("sub").textContent = ""; return; }
+    if(!r.ok) throw new Error(r.status);
+    all = (await r.json()).items;
+    status.hidden = true; $("dash").hidden = false;
+    $("sub").textContent = `${all.length} phản hồi tất cả · cập nhật lúc ${new Date().toLocaleTimeString("vi-VN", {hour:"2-digit", minute:"2-digit"})}`;
+    render();
+  }catch(e){ status.hidden = false; status.textContent = "Không tải được. Thử tải lại trang."; }
+}
 load();
 </script>
 </body>
