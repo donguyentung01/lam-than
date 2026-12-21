@@ -1,6 +1,7 @@
 /* Feedback from the home screen.
    POST /api/feedback {like, rec, mode?, text?, contact?}   like/rec: 1 to 5  -> { ok:true } after saving it
    GET  /api/feedback                   -> { items:[...] } newest first, owner only
+   DELETE /api/feedback {ats:[...]} or {before}  -> { removed:n }  owner only
 
    The owner reads it at /feedback.html#<key>. The key travels in the Authorization header,
    never in a URL the server logs, and only its SHA-256 is kept here. Lost the key? Make a
@@ -46,6 +47,18 @@ export default async function handler(req, res) {
       if (!isOwner(req)) return res.status(401).json({ error: "unauthorized" });
       const [rows] = await pipeline(["LRANGE", LIST, "0", String(KEEP - 1)]);
       return res.status(200).json({ items: rows.map(r => JSON.parse(r)) });
+    }
+    if (req.method === "DELETE") {
+      if (!isOwner(req)) return res.status(401).json({ error: "unauthorized" });
+      let body = req.body || {};
+      if (typeof body === "string") { try { body = JSON.parse(body) || {}; } catch { body = {}; } }
+      const ats = new Set(Array.isArray(body.ats) ? body.ats.filter(Number.isFinite) : []);
+      const before = Number.isFinite(body.before) ? body.before : 0;
+      if (!ats.size && !before) return res.status(400).json({ error: "nothing to delete" });
+      const [rows] = await pipeline(["LRANGE", LIST, "0", "-1"]);
+      const gone = rows.filter(r => { const at = JSON.parse(r).at; return ats.has(at) || at < before; });
+      const out = gone.length ? await pipeline(...gone.map(r => ["LREM", LIST, "1", r])) : [];
+      return res.status(200).json({ removed: out.reduce((a, b) => a + Number(b), 0) });
     }
     if (req.method === "POST") {
       let body = req.body || {};
