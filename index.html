@@ -87,6 +87,27 @@
     --truth:#e9b949; --truth-ink:#2a1d06; --dare:#b3263a; --dare-ink:#fbf3e4;
     color-scheme:dark;
   }
+  /* Tết — đỏ sơn son, vàng hoa mai, giấy dó */
+  :root[data-skin="tet"]{
+    --bg:#8c1520; --bg-glow:#b5262b; --surface:#9e1c25; --field:#7a111b; --placeholder:#e0a08c;
+    --text:#fff3d6; --muted:#f4c9a9;
+    --accent:#f6c644; --accent-soft:#a8782a; --on-accent:#4a0a0e;
+    --line:rgba(246,198,68,.3); --line-strong:rgba(246,198,68,.62); --tint:#961a23;
+    --c1:#f6c644; --c1-ink:#4a0a0e; --c2:#fff3d6; --c2-ink:#8c1520; --c3:#2f6b45; --c3-ink:#fff3d6;
+    --debate:#1d5a63; --debate-ink:#fff3d6;
+    --wild:#fff3d6; --wild-ink:#8c1520; --final:#f6c644; --final-ink:#4a0a0e;
+    --deck-3:#2f6b45;
+    --back-base:#7a111b; --back-rule:#f6c644; --tap:#fff3d6;
+    --seal-bg:#f6c644; --seal-ink:#8c1520; --seal-sub:#8c1520; --seal-glow:0 0 14px rgba(246,198,68,.5); --seal-size:18px;
+    --veil:rgba(40,4,8,.8); --shadow:rgba(40,0,5,.5);
+    --display:"Playfair Display", Georgia, serif; --display-style:italic; --display-weight:700; --mark-size:19px;
+    --card-font:"Playfair Display", Georgia, serif; --card-weight:700; --radius:14px;
+    --truth:#f6c644; --truth-ink:#4a0a0e; --dare:#fff3d6; --dare-ink:#8c1520;
+    color-scheme:dark;
+  }
+  :root[data-skin="tet"] body{
+    background-image:radial-gradient(120% 70% at 50% 0%, var(--bg-glow) 0%, var(--bg) 62%);
+  }
   :root[data-skin="giangsinh"] body{
     background-image:radial-gradient(120% 70% at 50% 0%, var(--bg-glow) 0%, var(--bg) 62%);
   }
@@ -115,13 +136,27 @@
   }
   /* đèn lồng: a string of lanterns over the top edge, and sky lanterns drifting up behind */
   .festive{display:none}
-  :root[data-skin="trungthu"] .festive, :root[data-skin="giangsinh"] .festive{
+  :root[data-skin="trungthu"] .festive, :root[data-skin="giangsinh"] .festive, :root[data-skin="tet"] .festive{
     display:block;position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1;
   }
-  :root[data-skin="trungthu"] .screen, :root[data-skin="giangsinh"] .screen{padding-block:70px 28px}
+  :root[data-skin="trungthu"] .screen, :root[data-skin="giangsinh"] .screen, :root[data-skin="tet"] .screen{padding-block:70px 28px}
   :root:not([data-skin="trungthu"]) .lantern, :root:not([data-skin="trungthu"]) .sky{display:none}
   .xmas{display:none}
   :root[data-skin="giangsinh"] .xmas{display:block}
+  /* hoa mai: a blossoming branch across the top, petals drifting down */
+  .tet{display:none}
+  :root[data-skin="tet"] .tet{display:block}
+  .tet .branch{position:absolute;right:0;top:0;width:min(100%,560px);height:auto}
+  .tet .petal{position:absolute;top:-14px;left:var(--x);width:var(--w);height:var(--w);opacity:0;
+    border-radius:70% 0 70% 0;background:#f6c644;box-shadow:inset -1px -1px 0 rgba(168,100,20,.35);
+    animation:drift var(--d) linear var(--t) infinite}
+  @keyframes drift{
+    0%{transform:translate(0,0) rotate(0);opacity:0}
+    8%{opacity:.9}
+    50%{transform:translate(-26px,52vh) rotate(260deg)}
+    90%{opacity:.7}
+    100%{transform:translate(18px,105vh) rotate(520deg);opacity:0}
+  }
   /* đèn nháy: a string of fairy lights along the top edge, and snow falling behind */
   .xmas .wire{position:absolute;left:0;top:0;width:100%;height:46px}
   .xmas .light{position:absolute;left:var(--x);top:var(--y);width:9px;height:12px;margin-left:-4.5px;border-radius:50% 50% 45% 45%;
@@ -166,7 +201,7 @@
   }
   @media (prefers-reduced-motion:reduce){
     .lantern,.lantern .tassel,.sky,.xmas .light{animation:none}
-    .xmas .flake{display:none}
+    .xmas .flake,.tet .petal{display:none}
   }
 
   :root{
@@ -260,7 +295,7 @@
   .contact p{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0 0}
   .contact a{color:var(--accent);font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px;word-break:break-word}
   .skins{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
-  @media (min-width:520px){.skins{grid-template-columns:repeat(4,1fr)}}
+  @media (min-width:520px){.skins{grid-template-columns:repeat(5,1fr)}}
   .skin{display:grid;gap:8px;padding:8px 8px 10px;border:1px solid var(--line);border-radius:12px;text-align:left;background:var(--tint);transition:border-color .2s}
   .skin[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
   .skin .sw{height:70px;border-radius:8px;position:relative;overflow:hidden}
@@ -484,11 +519,34 @@
   .hud-title{flex:1;text-align:center;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .hud-count{min-width:40px;text-align:right;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 </style>
-<script>try{var sk=localStorage.getItem("nltq-pick")&&localStorage.getItem("nltq-skin")||"giangsinh";if(["giangsinh","trungthu","dongho","sonmai"].indexOf(sk)<0)sk="giangsinh";if(sk!=="sonmai")document.documentElement.dataset.skin=sk}catch(e){document.documentElement.dataset.skin="giangsinh"}</script>
+<script>try{var sk=localStorage.getItem("nltq-pick")&&localStorage.getItem("nltq-skin")||"tet";if(["tet","giangsinh","trungthu","dongho","sonmai"].indexOf(sk)<0)sk="tet";if(sk!=="sonmai")document.documentElement.dataset.skin=sk}catch(e){document.documentElement.dataset.skin="tet"}</script>
 </head>
 <body>
 
 <div class="festive" aria-hidden="true">
+<span class="tet">
+  <svg class="branch" viewBox="0 0 580 90" preserveAspectRatio="xMaxYMin meet">
+    <defs><g id="mai"><g fill="#f6c644"><ellipse cx="0" cy="-6" rx="4.6" ry="6" transform="rotate(0)"/><ellipse cx="0" cy="-6" rx="4.6" ry="6" transform="rotate(72)"/><ellipse cx="0" cy="-6" rx="4.6" ry="6" transform="rotate(144)"/><ellipse cx="0" cy="-6" rx="4.6" ry="6" transform="rotate(216)"/><ellipse cx="0" cy="-6" rx="4.6" ry="6" transform="rotate(288)"/></g><circle r="2.6" fill="#c2410c"/><g stroke="#8a3b0a" stroke-width=".8" stroke-linecap="round"><path d="M0 0 L0 -4.2" transform="rotate(36)"/><path d="M0 0 L0 -4.2" transform="rotate(108)"/><path d="M0 0 L0 -4.2" transform="rotate(180)"/><path d="M0 0 L0 -4.2" transform="rotate(252)"/><path d="M0 0 L0 -4.2" transform="rotate(324)"/></g></g></defs>
+    <g fill="none" stroke="#3b1a10" stroke-linecap="round">
+      <path d="M590 -4 C 520 20 470 18 420 34 S 320 46 270 50 S 220 58 196 66" stroke-width="4.5"/>
+      <path d="M500 18 C 490 34 470 46 448 56" stroke-width="2.6"/>
+      <path d="M404 38 C 396 52 384 60 366 68" stroke-width="2.2"/>
+      <path d="M560 6 C 556 24 550 36 540 46" stroke-width="2.4"/>
+      <path d="M318 46 C 306 40 296 30 290 20" stroke-width="2"/>
+    </g>
+    <use href="#mai" transform="translate(548.0 8.0) rotate(41) scale(1.15)"/><use href="#mai" transform="translate(520.0 22.0) rotate(19) scale(0.95)"/><use href="#mai" transform="translate(492.0 14.0) rotate(50) scale(1.05)"/><use href="#mai" transform="translate(468.0 34.0) rotate(6) scale(0.80)"/><use href="#mai" transform="translate(440.0 24.0) rotate(9) scale(1.10)"/><use href="#mai" transform="translate(414.0 44.0) rotate(68) scale(0.85)"/><use href="#mai" transform="translate(386.0 30.0) rotate(12) scale(0.95)"/><use href="#mai" transform="translate(356.0 46.0) rotate(46) scale(0.75)"/><use href="#mai" transform="translate(330.0 36.0) rotate(7) scale(1.00)"/><use href="#mai" transform="translate(300.0 52.0) rotate(64) scale(0.80)"/><use href="#mai" transform="translate(272.0 42.0) rotate(27) scale(0.90)"/><use href="#mai" transform="translate(246.0 58.0) rotate(4) scale(0.70)"/><use href="#mai" transform="translate(560.0 44.0) rotate(11) scale(0.80)"/><use href="#mai" transform="translate(506.0 48.0) rotate(55) scale(0.70)"/><use href="#mai" transform="translate(454.0 58.0) rotate(53) scale(0.65)"/><use href="#mai" transform="translate(398.0 64.0) rotate(8) scale(0.70)"/><use href="#mai" transform="translate(222.0 50.0) rotate(30) scale(0.75)"/><circle cx="534" cy="34" r="2.6" fill="#e9a92c"/><circle cx="480" cy="40" r="2.6" fill="#e9a92c"/><circle cx="428" cy="12" r="2.6" fill="#e9a92c"/><circle cx="372" cy="20" r="2.6" fill="#e9a92c"/><circle cx="316" cy="60" r="2.6" fill="#e9a92c"/><circle cx="262" cy="28" r="2.6" fill="#e9a92c"/><circle cx="206" cy="64" r="2.6" fill="#e9a92c"/><circle cx="344" cy="70" r="2.6" fill="#e9a92c"/>
+  </svg>
+  <span class="petal" style="--x:8%;--w:8px;--d:16s;--t:-3s"></span>
+  <span class="petal" style="--x:19%;--w:6px;--d:19s;--t:-10s"></span>
+  <span class="petal" style="--x:30%;--w:9px;--d:17s;--t:-6s"></span>
+  <span class="petal" style="--x:42%;--w:7px;--d:22s;--t:-14s"></span>
+  <span class="petal" style="--x:55%;--w:8px;--d:18s;--t:-2s"></span>
+  <span class="petal" style="--x:66%;--w:6px;--d:20s;--t:-8s"></span>
+  <span class="petal" style="--x:77%;--w:9px;--d:16s;--t:-12s"></span>
+  <span class="petal" style="--x:88%;--w:7px;--d:21s;--t:-5s"></span>
+  <span class="petal" style="--x:14%;--w:5px;--d:25s;--t:-17s"></span>
+  <span class="petal" style="--x:71%;--w:5px;--d:24s;--t:-20s"></span>
+</span>
 <span class="xmas">
   <svg class="wire" viewBox="0 0 100 46" preserveAspectRatio="none"><path d="M-2 10 Q 9 40 20 16 T 42 16 T 64 16 T 86 16 T 104 10" fill="none" stroke="#0a2219" stroke-width="0.6" vector-effect="non-scaling-stroke"></path></svg>
   <span class="light" style="--x:4%;--y:22px;--c:#e9b949;--d:2.2s;--t:-0.3s"></span>
@@ -2404,12 +2462,13 @@ function show(screen){
 
 /* ============ THEMES ============ */
 const SKINS = [
+  {id:"tet",       name:"Tết",        note:"Hoa mai, đỏ son, vàng kim",        bg:"#8c1520", sw:["#f6c644","#fff3d6","#2f6b45"]},
   {id:"giangsinh", name:"Giáng Sinh", note:"Đèn nháy, thông xanh, tuyết rơi", bg:"#123a2c", sw:["#b3263a","#e9b949","#fbf3e4"]},
   {id:"trungthu", name:"Trung Thu", note:"Trăng rằm, đèn lồng, đêm tháng tám",  bg:"#141a38", sw:["#f2b13c","#e0523c","#2f7d68"]},
   {id:"dongho", name:"Đông Hồ",     note:"Giấy điệp, màu khắc gỗ",             bg:"#efe6d2", sw:["#dfa73c","#b0392a","#2d5a4b"]},
   {id:"sonmai", name:"Sơn Mài",     note:"Đen then, thếp vàng, khảm vỏ trứng", bg:"#15100e", sw:["#b3301e","#6e1a14","#1f1714"]}
 ];
-const SKIN_KEY = "nltq-skin", PICK_KEY = "nltq-pick", DEFAULT_SKIN = "giangsinh";
+const SKIN_KEY = "nltq-skin", PICK_KEY = "nltq-pick", DEFAULT_SKIN = "tet";
 function currentSkin(){ try{
   if(!localStorage.getItem(PICK_KEY)) return DEFAULT_SKIN;   // nobody picked yet, so the season decides
   const s = localStorage.getItem(SKIN_KEY); return SKINS.some(k => k.id === s) ? s : DEFAULT_SKIN;
@@ -2438,6 +2497,28 @@ $("skins").addEventListener("click", e => {
 
 /* ============ CARD BACKS — one generative motif per theme ============ */
 const BACKS = {
+  /* hoa mai và đồng tiền vàng — apricot blossoms and gold coins on red */
+  tet(g, W, H){
+    g.fillStyle = "#8c1520"; g.fillRect(0,0,W,H);
+    const mai = (x, y, r, rot) => {
+      g.fillStyle = "#f6c644";
+      for(let k=0;k<5;k++){ const a = rot + k*Math.PI*2/5;
+        g.beginPath(); g.ellipse(x+Math.sin(a)*r*.55, y-Math.cos(a)*r*.55, r*.42, r*.56, a, 0, Math.PI*2); g.fill(); }
+      g.fillStyle = "#c2410c"; g.beginPath(); g.arc(x, y, r*.22, 0, Math.PI*2); g.fill();
+    };
+    const coin = (x, y, r) => {
+      g.fillStyle = "#e0a93a"; g.beginPath(); g.arc(x, y, r, 0, Math.PI*2); g.fill();
+      g.fillStyle = "#8c1520"; g.fillRect(x-r*.3, y-r*.3, r*.6, r*.6);
+    };
+    for(let i=0;i<80;i++){
+      const x = Math.random()*W, y = Math.random()*H, fade = clearing(x, y, W, H);
+      if(fade < 1.05) continue;
+      g.globalAlpha = Math.min(.95, (fade-1)*1.5 + .2);
+      if(Math.random() < .72) mai(x, y, 9 + Math.random()*10, Math.random()*Math.PI);
+      else coin(x, y, 4 + Math.random()*3);
+    }
+    g.globalAlpha = 1;
+  },
   /* tuyết và sao — snowflakes and little stars on pine */
   giangsinh(g, W, H){
     g.fillStyle = "#123a2c"; g.fillRect(0,0,W,H);
