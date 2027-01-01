@@ -3,15 +3,12 @@
    GET  /api/feedback                   -> { items:[...] } newest first, owner only
    DELETE /api/feedback {ats:[...]} or {before}  -> { removed:n }  owner only
 
-   The owner reads it at /feedback.html#<key>. The key travels in the Authorization header,
-   never in a URL the server logs, and only its SHA-256 is kept here. Lost the key? Make a
-   new random one and replace the hash. */
+   The owner reads it at /feedback.html#<key>. The key check lives in _owner.js. */
 
-import { createHash, timingSafeEqual } from "node:crypto";
+import { isOwner } from "./_owner.js";
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-const KEY_HASH = "5b15d141b3d06fd79e459850f6d04d8a1eb2a57367dcc893340ffc0130fdf738";
 // test.lamthan.com shares the database, so it keeps its own list
 const NS = process.env.VERCEL_ENV === "production" ? "" : "t:";
 const LIST = NS + "feedback";
@@ -31,11 +28,6 @@ async function pipeline(...cmds) {
   const bad = out.find(x => x.error);
   if (bad) throw new Error(bad.error);
   return out.map(x => x.result);
-}
-
-function isOwner(req) {
-  const key = String(req.headers.authorization || "").replace(/^Bearer /, "");
-  return timingSafeEqual(createHash("sha256").update(key).digest(), Buffer.from(KEY_HASH, "hex"));
 }
 
 const clean = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");

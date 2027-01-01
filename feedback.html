@@ -84,6 +84,11 @@
   .feedhead h2{margin:0}
   .feedhead label{font-size:13px;color:var(--text-secondary);display:flex;gap:6px;align-items:center}
 
+  /* tabs between the owner's pages; the key in the hash goes along */
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 20px}
+  .tabs a{padding:8px 14px;margin-bottom:-1px;border-bottom:2px solid transparent;color:var(--text-secondary);text-decoration:none;font-weight:500}
+  .tabs a:hover{color:var(--text-primary)}
+  .tabs a[aria-current="page"]{color:var(--text-primary);border-bottom-color:var(--series-1);font-weight:600}
   #tip{position:fixed;pointer-events:none;background:var(--text-primary);color:var(--surface-1);font-size:12px;padding:6px 9px;border-radius:6px;
        transform:translate(-50%,calc(-100% - 10px));white-space:nowrap;opacity:0;transition:opacity .08s;font-variant-numeric:tabular-nums}
   #status{padding:40px 0;text-align:center;color:var(--text-secondary)}
@@ -91,9 +96,13 @@
 </head>
 <body>
 <div class="wrap">
+  <nav class="tabs" aria-label="Trang quản lý">
+    <a href="/feedback.html">Góp ý</a>
+    <a href="/stats.html">Lượt chơi</a>
+  </nav>
   <header>
     <div>
-      <h1>Góp ý · làm thân</h1>
+      <h1>làm thân</h1>
       <div class="sub" id="sub">Đang tải…</div>
     </div>
     <button class="ghost" id="reload" type="button">Tải lại</button>
@@ -150,6 +159,11 @@
 <div id="tip" role="tooltip"></div>
 
 <script>
+document.querySelectorAll(".tabs a").forEach(a => {
+  if(a.getAttribute("href") === location.pathname) a.setAttribute("aria-current", "page");
+  const keep = () => { a.href = a.getAttribute("href").split("#")[0] + location.hash; };
+  keep(); addEventListener("hashchange", keep);
+});
 /* Visitors wrote the feedback, so their text only ever goes in through textContent. */
 const KEY = () => location.hash.slice(1);
 const $ = id => document.getElementById(id);

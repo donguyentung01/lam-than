@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Lượt chơi · làm thân</title>
+<style>
+  :root{
+    color-scheme:light;
+    --page:#f5f5f4; --surface-1:#ffffff; --line:#e7e5e4; --grid:#efedec;
+    --text-primary:#191919; --text-secondary:#666666; --text-muted:#8a8a8a;
+    --series-1:#257de0; --series-2:#f47230; --series-3:#00b894; --series-4:#f2a600; --series-5:#ee7fac; --track:#e8eef8; --danger:#c62828;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      color-scheme:dark;
+      --page:#111111; --surface-1:#191919; --line:#2b2b2b; --grid:#242424;
+      --text-primary:#efefef; --text-secondary:#9c9c9c; --text-muted:#7a7a7a;
+      --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --series-4:#d28e05; --series-5:#e24d8b; --track:#1f2a3a; --danger:#ef6c6c;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--text-primary);font:14px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+  h1{font-size:20px;font-weight:650;margin:0;letter-spacing:-.01em}
+  .sub{color:var(--text-secondary);font-size:13px;margin-top:2px}
+  button{font:inherit;color:inherit;cursor:pointer}
+  .ghost{background:var(--surface-1);border:1px solid var(--line);border-radius:8px;padding:6px 12px}
+  .ghost:hover{border-color:var(--text-muted)}
+
+  .filters{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+  .seg{display:inline-flex;background:var(--surface-1);border:1px solid var(--line);border-radius:8px;padding:2px}
+  .seg button{border:0;background:none;padding:5px 12px;border-radius:6px;color:var(--text-secondary)}
+  .seg button[aria-pressed="true"]{background:var(--page);color:var(--text-primary);font-weight:600;box-shadow:0 0 0 1px var(--line)}
+
+  .card{background:var(--surface-1);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .card h2{font-size:13px;font-weight:600;margin:0 0 14px;color:var(--text-secondary)}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin-bottom:12px}
+  .kpi .label{font-size:13px;color:var(--text-secondary)}
+  .kpi .value{font-size:32px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:4px 0 2px}
+  .kpi .value small{font-size:15px;font-weight:500;color:var(--text-secondary)}
+  .kpi .note{font-size:12px;color:var(--text-muted)}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px;margin-bottom:12px}
+  .wide{grid-column:1/-1}
+
+  /* daily columns */
+  .cols{position:relative;height:160px;border-top:1px solid var(--grid);display:flex;align-items:flex-end;gap:2px;border-bottom:1px solid var(--line);
+        background:repeating-linear-gradient(to top,transparent 0 39px,var(--grid) 39px 40px)}
+  .col{flex:1;height:100%;display:flex;align-items:flex-end;justify-content:center;min-width:0}
+  /* one stacked column per day; a 2px surface gap between segments, rounded top only */
+  .col .stack{display:flex;flex-direction:column-reverse;gap:2px;width:100%;max-width:28px;height:100%;justify-content:flex-start}
+  .col .stack i{display:block;width:100%;flex:none}
+  .col .stack i:last-child{border-radius:4px 4px 0 0}
+  .col:hover .stack{filter:brightness(1.12)}
+  .xaxis{display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:6px;font-variant-numeric:tabular-nums}
+  .ymax{position:absolute;top:-2px;left:0;font-size:11px;color:var(--text-muted);background:var(--surface-1);padding-right:4px}
+
+  /* meter list */
+  .meters{display:grid;gap:10px}
+  .meter{display:grid;grid-template-columns:minmax(90px,max-content) 1fr max-content;align-items:center;gap:10px}
+  .meter .name{color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .meter .bar{height:10px;background:var(--track);border-radius:4px;overflow:hidden}
+  .meter .bar i{display:block;height:100%;background:var(--series-1);border-radius:4px}
+  .meter .fig{text-align:right;font-variant-numeric:tabular-nums;color:var(--text-secondary)}
+  .meter .fig b{color:var(--text-primary);font-weight:600}
+  .empty{color:var(--text-muted);font-size:13px;padding:8px 0}
+
+  .meter .bar i.s1{background:var(--series-1)} .meter .bar i.s2{background:var(--series-2)} .meter .bar i.s3{background:var(--series-3)} .meter .bar i.s4{background:var(--series-4)} .meter .bar i.s5{background:var(--series-5)}
+  .s1{background:var(--series-1)} .s2{background:var(--series-2)} .s3{background:var(--series-3)} .s4{background:var(--series-4)} .s5{background:var(--series-5)}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--text-secondary);margin:-4px 0 14px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .decks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 28px}
+  .decks h3{font-size:13px;font-weight:600;margin:0 0 10px;display:flex;align-items:center;gap:6px}
+  .decks h3 i{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .note-line{font-size:12px;color:var(--text-muted);margin-top:12px}
+  /* feed table */
+  table{width:100%;border-collapse:collapse}
+  th{font-size:12px;font-weight:600;color:var(--text-secondary);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:10px;border-bottom:1px solid var(--grid);vertical-align:top}
+  tr:last-child td{border-bottom:0}
+  td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+  td.when{white-space:nowrap;color:var(--text-secondary);font-variant-numeric:tabular-nums}
+  td.text{white-space:pre-wrap;overflow-wrap:anywhere;min-width:180px}
+  td.text small{display:block;color:var(--text-muted);margin-top:2px}
+  td.num,th.num{text-align:right}
+  .tablewrap{overflow-x:auto;margin:0 -18px -16px;padding:0 8px 6px}
+  /* tabs between the owner's pages; the key in the hash goes along */
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 20px}
+  .tabs a{padding:8px 14px;margin-bottom:-1px;border-bottom:2px solid transparent;color:var(--text-secondary);text-decoration:none;font-weight:500}
+  .tabs a:hover{color:var(--text-primary)}
+  .tabs a[aria-current="page"]{color:var(--text-primary);border-bottom-color:var(--series-1);font-weight:600}
+  #tip{position:fixed;pointer-events:none;background:var(--text-primary);color:var(--surface-1);font-size:12px;padding:6px 9px;border-radius:6px;
+       transform:translate(-50%,calc(-100% - 10px));white-space:nowrap;opacity:0;transition:opacity .08s;font-variant-numeric:tabular-nums}
+  #status{padding:40px 0;text-align:center;color:var(--text-secondary)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="tabs" aria-label="Trang quản lý">
+    <a href="/feedback.html">Góp ý</a>
+    <a href="/stats.html">Lượt chơi</a>
+  </nav>
+  <header>
+    <div>
+      <h1>làm thân</h1>
+      <div class="sub" id="sub">Đang tải…</div>
+    </div>
+    <button class="ghost" id="reload" type="button">Tải lại</button>
+  </header>
+
+  <div id="status" hidden></div>
+
+  <div id="dash" hidden>
+    <div class="filters">
+      <div class="seg" id="f-range" role="group" aria-label="Khoảng thời gian">
+        <button type="button" data-v="7">7 ngày</button>
+        <button type="button" data-v="30">30 ngày</button>
+        <button type="button" data-v="90">90 ngày</button>
+      </div>
+    </div>
+
+    <section class="kpis">
+      <div class="card kpi"><div class="label">Hôm nay</div><div class="value" id="k-today"></div><div class="note" id="k-today-note"></div></div>
+      <div class="card kpi"><div class="label" id="k-sum-label">Trong khoảng</div><div class="value" id="k-sum"></div><div class="note" id="k-sum-note"></div></div>
+      <div class="card kpi"><div class="label">Cách chơi nhiều nhất</div><div class="value" id="k-top"></div><div class="note" id="k-top-note"></div></div>
+    </section>
+
+    <section class="grid">
+      <div class="card wide">
+        <h2>Lá bài mỗi ngày, theo cách chơi</h2>
+        <div class="legend" id="legend"></div>
+        <div class="cols" id="c-days"></div>
+        <div class="xaxis" id="c-days-x"></div>
+      </div>
+      <div class="card wide"><h2>Theo cách chơi</h2><div class="meters" id="c-mode"></div></div>
+      <div class="card wide"><h2>Theo bộ bài</h2><div class="decks" id="c-decks"></div>
+        <div class="note-line">Câu Thật hay Thách và Mình chưa bao giờ rút ra trong Chén Vua được tính vào bộ của câu đó. Cột Chén Vua chỉ đếm lá Chén Vua.</div></div>
+    </section>
+
+    <section class="card">
+      <h2>Từng ngày</h2>
+      <div class="tablewrap">
+        <table>
+          <thead id="t-head"></thead>
+          <tbody id="t-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+<div id="tip" role="tooltip"></div>
+
+<script>
+document.querySelectorAll(".tabs a").forEach(a => {
+  if(a.getAttribute("href") === location.pathname) a.setAttribute("aria-current", "page");
+  const keep = () => { a.href = a.getAttribute("href").split("#")[0] + location.hash; };
+  keep(); addEventListener("hashchange", keep);
+});
+/* Each number is a card drawn: one question, one dare, one Chén Vua card. Days are Vietnam time. */
+const KEY = () => location.hash.slice(1);
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); Object.assign(e, props); e.append(...kids); return e; };
+const vi = n => n.toLocaleString("vi-VN");
+// fixed order, so a colour always means the same mode
+const MODES = [["hoi","Câu hỏi"],["wyr","Cái này hay cái kia"],["tod","Thật hay Thách"],["nhb","Mình chưa bao giờ"],["vua","Chén Vua"]];
+const slot = m => "s" + (MODES.findIndex(x => x[0] === m) + 1);
+let data = null, range = 30;
+
+const tip = $("tip");
+function hover(node, text){
+  node.addEventListener("pointerenter", () => { tip.textContent = typeof text === "function" ? text() : text; tip.style.opacity = 1; });
+  node.addEventListener("pointermove", e => { tip.style.left = e.clientX + "px"; tip.style.top = e.clientY + "px"; });
+  node.addEventListener("pointerleave", () => { tip.style.opacity = 0; });
+}
+const g = $("f-range");
+const paintSeg = () => g.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(Number(b.dataset.v) === range)));
+g.addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; range = Number(b.dataset.v); paintSeg(); render(); });
+paintSeg();
+$("reload").addEventListener("click", load);
+addEventListener("hashchange", load);
+$("legend").append(...MODES.map(([m, name]) => el("span", {}, el("i", {className: slot(m)}), name)));
+
+const fmtDay = d => { const [y, m, dd] = d.split("-"); return `${+dd}/${+m}`; };
+const weekday = d => new Date(d + "T12:00:00+07:00").toLocaleDateString("vi-VN", {weekday:"short", day:"numeric", month:"numeric", timeZone:"Asia/Ho_Chi_Minh"});
+
+// one row per day: {date, total, modes:{hoi:n,...}, decks:{id:n}}
+function rows(){
+  return data.days.slice(-range).map(d => {
+    const modes = Object.fromEntries(MODES.map(([m]) => [m, 0]));
+    let total = 0;
+    for(const [id, n] of Object.entries(d.topics)){
+      total += n;
+      const m = id === "vua" ? "vua" : (data.decks[id] || [])[1];
+      if(m) modes[m] += n;
+    }
+    return {date: d.date, total, modes, decks: d.topics};
+  });
+}
+
+function meters(box, list, total){
+  box.replaceChildren();
+  if(!total){ box.append(el("div", {className:"empty", textContent:"Chưa có lượt chơi nào trong khoảng này."})); return; }
+  const max = Math.max(...list.map(r => r.n), 1);
+  for(const r of list){
+    const fill = el("i", {className: r.cls}); fill.style.width = (r.n / max * 100) + "%";
+    const pct = Math.round(r.n / total * 100);
+    const row = el("div", {className:"meter"}, el("div", {className:"name", textContent:r.name}), el("div", {className:"bar"}, fill),
+      el("div", {className:"fig"}, el("b", {textContent:vi(r.n)}), ` · ${pct}%`));
+    hover(row, `${r.name}: ${vi(r.n)} lá (${pct}%)`);
+    box.append(row);
+  }
+}
+
+function chart(rs){
+  const box = $("c-days"), ax = $("c-days-x");
+  box.replaceChildren(); ax.replaceChildren();
+  const max = Math.max(1, ...rs.map(r => r.total));
+  const step = 10 ** Math.floor(Math.log10(max)), top = Math.ceil(max / step) * step;
+  box.append(el("span", {className:"ymax", textContent:vi(top)}));
+  for(const r of rs){
+    const stack = el("div", {className:"stack"});
+    for(const [m] of MODES){ if(!r.modes[m]) continue;
+      const seg = el("i", {className: slot(m)}); seg.style.height = `calc(${r.modes[m] / top * 100}% - 2px)`; stack.append(seg); }
+    const col = el("div", {className:"col"}, stack);
+    hover(col, () => `${weekday(r.date)}: ${vi(r.total)} lá` + MODES.filter(([m]) => r.modes[m]).map(([m, name]) => ` · ${name} ${vi(r.modes[m])}`).join(""));
+    box.append(col);
+  }
+  const n = rs.length, ticks = Math.min(n, 5);
+  for(let j = 0; j < ticks; j++){
+    const i = ticks === 1 ? 0 : Math.round(j * (n - 1) / (ticks - 1));
+    ax.append(el("span", {textContent: i === n - 1 ? "Hôm nay" : fmtDay(rs[i].date)}));
+  }
+}
+
+function render(){
+  const rs = rows(), total = rs.reduce((a, r) => a + r.total, 0), today = rs[rs.length - 1];
+  const yest = rs[rs.length - 2];
+  $("k-today").textContent = vi(today.total);
+  $("k-today-note").textContent = yest ? `hôm qua ${vi(yest.total)}` : "";
+  $("k-sum-label").textContent = `${range} ngày qua`;
+  $("k-sum").textContent = vi(total);
+  $("k-sum-note").textContent = `trung bình ${vi(Math.round(total / rs.length))} lá mỗi ngày`;
+  const byMode = MODES.map(([m, name]) => ({name, cls: slot(m), n: rs.reduce((a, r) => a + r.modes[m], 0)}));
+  const best = [...byMode].sort((a, b) => b.n - a.n)[0];
+  $("k-top").textContent = best.n ? best.name : "–";
+  $("k-top-note").textContent = best.n ? `${Math.round(best.n / total * 100)}% số lá` : "";
+  chart(rs);
+  meters($("c-mode"), byMode, total);
+  // decks, grouped under their mode
+  const box = $("c-decks"); box.replaceChildren();
+  for(const [m, name] of MODES.filter(([m]) => m !== "vua")){
+    const ids = Object.keys(data.decks).filter(id => data.decks[id][1] === m);
+    const list = ids.map(id => ({name: data.decks[id][0], cls: slot(m), n: rs.reduce((a, r) => a + (r.decks[id] || 0), 0)})).sort((a, b) => b.n - a.n);
+    const sum = list.reduce((a, r) => a + r.n, 0), mbox = el("div", {className:"meters"});
+    meters(mbox, list, sum);
+    box.append(el("div", {}, el("h3", {}, el("i", {className: slot(m)}), `${name} · ${vi(sum)} lá`), mbox));
+  }
+  // table view, newest first
+  $("t-head").replaceChildren(el("tr", {}, el("th", {textContent:"Ngày"}), el("th", {className:"num", textContent:"Tổng"}),
+    ...MODES.map(([, name]) => el("th", {className:"num", textContent:name}))));
+  $("t-body").replaceChildren(...[...rs].reverse().map(r => el("tr", {},
+    el("td", {className:"when", textContent: weekday(r.date)}), el("td", {className:"num", textContent: vi(r.total)}),
+    ...MODES.map(([m]) => el("td", {className:"num", textContent: r.modes[m] ? vi(r.modes[m]) : "–"})))));
+}
+
+async function load(){
+  const status = $("status");
+  try{
+    const r = await fetch("/api/count?days=90", {headers:{Authorization:"Bearer " + KEY()}});
+    if(r.status === 401){ $("dash").hidden = true; status.hidden = false; status.textContent = "Link này thiếu khóa hoặc khóa không đúng."; $("sub").textContent = ""; return; }
+    if(!r.ok) throw new Error(r.status);
+    data = await r.json();
+    status.hidden = true; $("dash").hidden = false;
+    const first = data.days.find(d => Object.keys(d.topics).length);
+    $("sub").textContent = (first ? `Số liệu từ ${fmtDay(first.date)}` : "Chưa có số liệu") + ` · cập nhật lúc ${new Date().toLocaleTimeString("vi-VN", {hour:"2-digit", minute:"2-digit"})}`;
+    render();
+  }catch(e){ status.hidden = false; status.textContent = "Không tải được. Thử tải lại trang."; }
+}
+load();
+</script>
+</body>
+</html>
